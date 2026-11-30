@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inside Roblox's Bet on World Models（中文图文译注）</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-bg: rgba(37, 99, 235, 0.08);
+      --code-bg: #eef2f7;
+    }
+    [data-theme="dark"] {
+      --bg: #0f1117;
+      --surface: #171a23;
+      --surface-2: #1f2430;
+      --border: #2b3142;
+      --text: #e6eaf2;
+      --text-muted: #98a2b3;
+      --accent: #60a5fa;
+      --accent-bg: rgba(96, 165, 250, 0.12);
+      --code-bg: #232837;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.78;
+      -webkit-font-smoothing: antialiased;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 14.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .theme-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .layout {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 20px 40vh;
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .toc {
+      position: sticky;
+      top: 64px;
+      max-height: calc(100vh - 82px);
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 10px;
+      font-size: 12.5px;
+    }
+    .toc-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 0 0 8px 6px;
+    }
+    .toc-link {
+      display: block;
+      text-decoration: none;
+      color: var(--text);
+      padding: 4px 8px;
+      border-radius: 6px;
+      line-height: 1.38;
+      margin-bottom: 2px;
+    }
+    .toc-link.sub {
+      padding-left: 18px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .toc-link:hover { background: var(--surface-2); }
+    .toc-link.active {
+      color: var(--accent);
+      background: var(--accent-bg);
+      font-weight: 600;
+    }
+    .article {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 36px 42px;
+      min-width: 0;
+    }
+    h1 {
+      font-size: 28px;
+      line-height: 1.3;
+      margin: 0 0 18px;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      font-size: 21px;
+      margin: 38px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      scroll-margin-top: 72px;
+    }
+    h3 {
+      font-size: 17px;
+      margin: 26px 0 10px;
+      scroll-margin-top: 72px;
+    }
+    p { margin: 0 0 14px; font-size: 15.5px; }
+    ul, ol { margin: 0 0 16px; padding-left: 22px; font-size: 15.5px; }
+    li { margin-bottom: 6px; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.9em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 28px 0;
+    }
+    .meta-box {
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 10px 10px 0;
+      padding: 12px 16px;
+      margin-bottom: 24px;
+    }
+    .meta-box p {
+      margin: 4px 0;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .fig-wrap {
+      margin: 22px 0 24px;
+      text-align: center;
+    }
+    .fig-wrap img {
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      display: inline-block;
+    }
+    figcaption {
+      margin: 10px auto 0;
+      max-width: 820px;
+      text-align: left;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin: 16px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; padding: 14px 12px 60px; }
+      .toc { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      h1 { font-size: 23px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">Inside Roblox's Bet on World Models（中文图文译注）</div>
+      <button id="themeBtn" class="theme-btn">🌙 深色</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="toc" aria-label="目录">
+      <div class="toc-title">目录</div>
+      <a class="toc-link" href="#sec-1">引言</a>
+<a class="toc-link" href="#sec-2">1. 什么才让一款游戏成为“游戏”？（What makes a game a game）</a>
+<a class="toc-link sub" href="#sec-3">1.1 保持世界一致（Keeping the world consistent）</a>
+<a class="toc-link sub" href="#sec-4">1.2 让游戏看起来像真实世界（Making the game look real）</a>
+<a class="toc-link" href="#sec-5">2. 为什么单靠视频世界模型不够？（Why a video world model alone isn&#x27;t enough）</a>
+<a class="toc-link sub" href="#sec-6">2.1 原因一：缺少支撑游戏的底层系统</a>
+<a class="toc-link sub" href="#sec-7">2.2 原因二：像素不等于理解（Pixels are not understanding）</a>
+<a class="toc-link" href="#sec-8">3. 为什么单靠游戏引擎也不够？（Why a game engine alone isn&#x27;t enough）</a>
+<a class="toc-link" href="#sec-9">4. 核心思路：混合架构（The core idea: a hybrid architecture）</a>
+<a class="toc-link sub" href="#sec-10">4.1 Game Engine 与 Data Model</a>
+<a class="toc-link sub" href="#sec-11">4.2 Roblox Cloud</a>
+<a class="toc-link sub" href="#sec-12">4.3 Super Upsampler（视频世界模型）</a>
+<a class="toc-link sub" href="#sec-13">4.4 引擎与模型如何逐帧保持同步？（How do the engine and the model stay in sync?）</a>
+<a class="toc-link" href="#sec-14">5. 四大开放难题与 Roblox 的解法（The hard problems and how Roblox is approaching them）</a>
+<a class="toc-link sub" href="#sec-15">5.1 延迟（Latency）</a>
+<a class="toc-link sub" href="#sec-16">5.2 长时序一致性（Consistency）</a>
+<a class="toc-link sub" href="#sec-17">5.3 多人联机（Multiplayer）</a>
+<a class="toc-link sub" href="#sec-18">5.4 创作者控制（Creator control）</a>
+<a class="toc-link" href="#sec-19">6. Roblox 的四大筹码与工程文化（Roblox&#x27;s bet: creators, compute, and a 20-year head start）</a>
+<a class="toc-link" href="#sec-20">7. 展望未来（What&#x27;s next）</a>
+<a class="toc-link" href="#sec-21">附：核心信息速览表</a>
+    </aside>
+    <article class="article">
+      <h1>Inside Roblox&#x27;s Bet on World Models（深入 Roblox 在世界模型上的押注）</h1>
+<div class="meta-box">
+<p><strong>Blog</strong>: <a href="https://blog.bytebytego.com/p/inside-robloxs-bet-on-world-models" target="_blank" rel="noopener">Inside Roblox&#x27;s Bet on World Models — ByteByteGo</a></p>
+<p><strong>Interviewee</strong>: Anupam Singh（Roblox 工程高级副总裁，SVP of Engineering）</p>
+<p><strong>Published</strong>: 2026-07-21</p>
+</div>
+<h2 id="sec-1">引言</h2>
+<p>Roblox 生来就是为大规模并发而设计的。2025 年 8 月，平台同时在线人数峰值达到 <strong>4500 万（45 million concurrent users）</strong>，很少有游戏引擎能扛住这种级别的流量。</p>
+<p>但这些游戏大多并不是 Roblox 自己开发的——Roblox 为创作者提供构建工具，自己则专注于底层的平台与基础设施。如今，Roblox 正在探索如何让<strong>视频世界模型（video world model）</strong>与自研游戏引擎协同工作，在不牺牲平台规模和多人联机性能的前提下，让这些游戏体验达到照片级写实画质（photorealistic）。</p>
+<p>这种<strong>混合架构（hybrid approach）</strong>对所有在大规模场景下构建实时系统的工程师都很有启发。为此，ByteByteGo 专访了 Roblox 工程高级副总裁 <strong>Anupam Singh</strong>，深入聊了 Roblox 如何用世界模型让多人游戏实现写实画质、走混合路线带来的关键洞见，以及团队接下来押注的核心方向。</p>
+<p>阅读本文你会了解：</p>
+<ul>
+<li>一款真正的游戏底层到底需要什么，为什么“画面”只是其中一小部分；</li>
+<li>如何将世界模型与游戏引擎结合，让游戏更具真实感；</li>
+<li>Roblox 如何用混合架构拆分引擎与世界模型的职责，确保所有玩家看到一致的世界；</li>
+<li>走向生产落地的四大开放难题（<strong>延迟、长时序一致性、多人联机、创作者控制</strong>）以及 Roblox 在每个方向上的具体技术路径；</li>
+<li>Roblox 接下来的重点目标，以及为什么这套架构能大幅降低写实画质游戏的制作门槛。</li>
+</ul>
+<figure class="fig-wrap"><img src="./images/fig01_inside_roblox_reality_high_level.png" alt="Figure 1: Inside Roblox Reality (High Level)" style="max-width: min(100%, 520px);" loading="lazy" />
+<figcaption>Figure 1 解读。 全文总览图：上半部分展示了 Roblox Reality 的闭环工作流——玩家输入动作进入游戏引擎更新 Simulation 和权威 Game State，引擎渲染粗糙帧并输出 depth、光照、物体结构化信号，送入带有规则与计分约束的 World Model Harness 做 conditioning，再由 Upsampler 生成 2K @ 60fps 的下一帧返回给玩家；下半部分对比了 World Model 与 Game Engine 的各自长短板（写实细节与边缘 GPU 降门槛靠世界模型，持久化与两万人共享单一真相靠游戏引擎）。</figcaption></figure>
+<hr/>
+<h2 id="sec-2">1. 什么才让一款游戏成为“游戏”？（What makes a game a game）</h2>
+<p>人们夸赞一款游戏时，最先提到的通常是画质。画面是最容易被注意到的部分，却往往只是背后工程量里很小的一块。真正让一款游戏成为“游戏”的，是玩家看不见的一整套底层系统。这些系统服务于两个核心目标：<strong>让所有玩家共享一个一致的世界</strong>，以及<strong>把这个世界渲染到屏幕上</strong>。</p>
+<figure class="fig-wrap"><img src="./images/fig02_players_notice_the_graphics_but_the_syst.png" alt="Figure 2: Players notice the graphics but the systems underneath make it a game" style="max-width: min(100%, 760px);" loading="lazy" />
+<figcaption>Figure 2 解读。 玩家直观看到的是表层画面（Graphics），但真正支撑可玩性的是水下庞大的底层系统（状态持久化、规则、物理、多人同步与即时响应）。</figcaption></figure>
+<h3 id="sec-3">1.1 保持世界一致（Keeping the world consistent）</h3>
+<p>要让一个世界保持一致，需要多套系统精密配合：</p>
+<ul>
+<li><strong>持久化状态（Persistent state）</strong>：整个世界的运行记忆，记录所有东西在哪里、发生过什么，确保你下次回来时世界依然在那里；</li>
+<li><strong>规则（Rules）</strong>：对所有玩家一视同仁的确定性逻辑，确保游戏公平；</li>
+<li><strong>物理（Physics）</strong>：可信的运动、碰撞与重力行为，符合玩家直觉；</li>
+<li><strong>多人实时同步（Real-time multiplayer sync）</strong>：大多数游戏都是多人同玩，必须让成千上万名玩家共享<strong>同一个一致的世界</strong>，而不是各自活在几千个略有偏差的平行世界里；</li>
+<li><strong>即时响应（Instant reaction）</strong>：玩家做出操作的那一瞬间，世界必须立刻反馈。</li>
+</ul>
+<p>拿赛车游戏举例就非常直观：赛道、分数、罚时、每辆车的操控手感、以及场上其他每一辆车的精确位置都必须分毫不差。所有玩家必须在同一时刻看到同一件事，哪怕只有一项对不上，玩家立刻就能察觉。</p>
+<figure class="fig-wrap"><img src="./images/fig03_everyone_has_its_own_view_based_on_a_sha.png" alt="Figure 3: Everyone has its own view based on a shared state" style="max-width: min(100%, 740px);" loading="lazy" />
+<figcaption>Figure 3 解读。 多人游戏中，所有玩家各自拥有独立视角，但所有视角都必须锚定在同一份共享状态（Shared State）上。</figcaption></figure>
+<h3 id="sec-4">1.2 让游戏看起来像真实世界（Making the game look real）</h3>
+<p>第二个目标——让世界看起来足够真实——是近年来不断抬高的新要求。现实世界充满了难以手工制作的细微质感：风中摇曳的草叶、车尾扬起的尘土、火焰升腾的烟雾、物体表面随角度变化的光影。如今的玩家已经默认期待这种级别的真实感。</p>
+<figure class="fig-wrap"><img src="./images/fig04_the_fine_details_users_expect.png" alt="Figure 4: The fine details users expect" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 4 解读。 玩家如今期待的写实细节示例（风吹草动、扬尘、烟雾与动态表面光照），这些微细节恰恰是传统手工建模和实时渲染最昂贵的部分。</figcaption></figure>
+<p>这正是问题棘手之处：迄今没有任何平台能同时满足三件事——<strong>世界一致且公平、画面照片级真实、还能在普通人手里现有的设备上低成本流畅运行</strong>。</p>
+<p>当下，两项技术各自只解决了其中一半：</p>
+<ul>
+<li><strong>AI 世界模型（AI world models）</strong> 擅长把画面做逼真，从海量视频中学到了如何生成照片级图像；</li>
+<li><strong>游戏引擎（Game engines）</strong> 擅长让世界保持一致，精准追踪所有玩家共享的状态、规则和物理。</li>
+</ul>
+<p>短板在于两者都只擅长自己那一半。下面两节分别拆解为什么单靠视频世界模型不行、单靠游戏引擎也不行，再看 Roblox 如何将二者结合。</p>
+<hr/>
+<h2 id="sec-5">2. 为什么单靠视频世界模型不够？（Why a video world model alone isn&#x27;t enough）</h2>
+<p>视频世界模型逐帧生成画面，不断预测下一帧应该长什么样。它也可以接收条件信号（conditioning signals）作为输入，例如文本 prompt 或起始图像。</p>
+<figure class="fig-wrap"><img src="./images/fig05_a_video_world_model_inputs_and_output.png" alt="Figure 5: A video world model inputs and output" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 5 解读。 视频世界模型的基本输入输出范式：接收文本、起始图等条件信号，逐帧自回归生成后续视频帧。</figcaption></figure>
+<p>对游戏而言，最关键的信号是<strong>玩家的操作（player&#x27;s actions）</strong>，正是它让世界变得可玩。例如玩家按下前进键或转动镜头环顾四周时，下一帧会随之变化。</p>
+<figure class="fig-wrap"><img src="./images/fig06_player_input_becomes_the_signal_that_ste.png" alt="Figure 6: Player input becomes the signal that steers the next frame" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 6 解读。 在交互式游戏场景中，玩家按键与视角操作成为直接引导下一帧生成的条件信号。</figcaption></figure>
+<p>但“能生成响应输入且看起来可信的画面”，并不等于“在运行一款游戏”。核心原因有两个。</p>
+<h3 id="sec-6">2.1 原因一：缺少支撑游戏的底层系统</h3>
+<p>视频世界模型最大的长处——无需显式模拟每个物体就能直接画出看起来合理的下一帧——恰恰也是它撑不起一款游戏的原因。它没有持久的世界记忆，没有一致的规则，也没有可靠机制把玩家操作映射到正确的状态结果。</p>
+<p>最简单的检验方式就是把镜头转开再转回来。Anupam Singh 说：<em>“如果角色转过身去再转回来，世界还和刚才一模一样吗？在绝大多数视频模型里，不会。”</em> 模型会重新生成那片场景，悄悄把它改掉。</p>
+<figure class="fig-wrap"><img src="./images/fig07_objects_may_change_as_the_camera_turns_a.png" alt="Figure 7: Objects may change as the camera turns away" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 7 解读。 纯视频模型的记忆漂移问题：当镜头移开再转回同一位置时，原本存在的物体往往会被模型重新幻觉或悄悄篡改。</figcaption></figure>
+<p><strong>多人联机</strong>更把这一鸿沟暴露无遗。视频模型可以画出 500 个人的拥挤人群，但那只是一堆像素，而不是 500 个各自拥有坐标、背包和独立动作的真实玩家。<strong>“画出一群人”和“模拟一群人”是两件完全不同的事。</strong> 无论画面多惊艳，独立的视频世界本质上更像一段会动的影像——一场受引导的梦境，没有持久性，也没有真正的交互。</p>
+<p>还有更隐蔽的工程短板，体现在<strong>游戏制作过程</strong>而非画面本身：纯视频模型极难测试、极难迭代。用传统游戏代码时，创作者改一条规则、运行、验证结果即可；而一个靠权重隐式生成世界的模型无法提供这种精确、可复现的控制力，从而很难保证严苛的竞技玩法或可靠的智能 NPC。这些都不是边缘需求，而是把一款游戏做好玩的日常工作。</p>
+<h3 id="sec-7">2.2 原因二：像素不等于理解（Pixels are not understanding）</h3>
+<p>第二个原因更本质：视频模型完全工作在像素空间里，而<strong>像素本身不代表理解</strong>。它能画出无懈可击的瓶子，却根本不知道那是一个瓶子——不知道它能打开、能装水、松手会掉下去。正如 Singh 所言，单靠像素永远无法真正理解世界；必须有另一套系统负责推理，搞清楚每个东西是什么、该如何表现。只负责“画”场景的模型，对游戏赖以运行的规则、物理和因果关系没有真正的抓手——它是在<strong>渲染（rendering）</strong>世界，而不是在<strong>建模（modeling）</strong>世界。</p>
+<figure class="fig-wrap"><img src="./images/fig08_no_understanding_of_physics_it_has_no_id.png" alt="Figure 8: No understanding of physics. It has no idea what a bottle does." style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 8 解读。 “像素不等于理解”的直观示意：纯视频模型虽然能渲染出逼真的瓶子外观，但并不理解它的物理属性、容器语义与因果规律。</figcaption></figure>
+<p>而游戏引擎天生就是为了解决模型做不到的这一切：它不靠猜来画像素，而是精确追踪世界里存在什么、执行规则、计算物理。既然如此，为什么不直接全部用游戏引擎来做？</p>
+<hr/>
+<h2 id="sec-8">3. 为什么单靠游戏引擎也不够？（Why a game engine alone isn&#x27;t enough）</h2>
+<p>游戏引擎负责的正是视频模型做不到的那一半：精确追踪世界状态、每次都按完全相同的方式执行规则、跨会话跨玩家保持同步，并直接计算物理碰撞和运动（比如赛车的位置、速度和转向）。这一侧的技术已经非常成熟。</p>
+<figure class="fig-wrap"><img src="./images/fig09_a_game_engine_s_real_job.png" alt="Figure 9: A game engine’s real job" style="max-width: min(100%, 640px);" loading="lazy" />
+<figcaption>Figure 9 解读。 游戏引擎真正擅长的核心职责：状态追踪、确定性规则执行、物理碰撞计算与跨玩家同步。</figcaption></figure>
+<p>游戏引擎真正吃力的地方在于<strong>照片级写实（photorealism）</strong>。为了把世界画逼真，引擎必须显式计算海量细节：高分辨率贴图、复杂光照、雾气散射、不同材质的反射特性。这些计算极其昂贵，而且越往逼真推，算力开销越呈指数上升。因此传统引擎不得不抄近道：提前烘焙光照（baked lighting）代替实时计算、远处物体替换成低模（LOD）、复用贴图，或者干脆采用风格化美术来掩盖缺失的细节。这些技巧有效，但也正是大多数游戏看起来依然“像游戏”而不是现实世界的原因。</p>
+<p>想绕开这些妥协、真正做到照片级写实，代价会直接压在<strong>人</strong>和<strong>端侧设备</strong>上：创作者需要极高的美术功底与巨量工时去雕琢细节，玩家则需要昂贵的高端显卡或旗舰设备才能跑动。大厂 3A 工作室扛得住，但一个两人独立团队、或拿着普通手机的玩家根本扛不住。这就是现实天花板：<strong>引擎能给你一款真正的游戏，但靠引擎做写实画质对绝大多数创作者和玩家来说遥不可及。</strong> 两种技术恰好在对方的短板处最强，因此最自然的解法就是把二者合二为一。</p>
+<hr/>
+<h2 id="sec-9">4. 核心思路：混合架构（The core idea: a hybrid architecture）</h2>
+<p>Roblox 的核心立场非常明确：<strong>不要要求视频模型去当游戏引擎，也不要要求游戏引擎单枪匹马生成照片级画质。</strong> 相反，应该设计一套分工清晰的混合系统，让每个模块只干自己最擅长的事。</p>
+<p>Roblox 将这套系统命名为 <strong>Roblox Reality</strong>，由三个核心部分组成：<strong>Roblox 游戏引擎（Game Engine）</strong>、<strong>Roblox Cloud</strong>，以及团队称为 <strong>Super Upsampler（超级上采样器）</strong> 的视频世界模型。前两者负责保持世界一致，第三者负责让画面逼真。</p>
+<figure class="fig-wrap"><img src="./images/fig10_the_three_parts_of_roblox_reality.png" alt="Figure 10: The three parts of Roblox Reality" style="max-width: min(100%, 800px);" loading="lazy" />
+<figcaption>Figure 10 解读。 Roblox Reality 三大组件分工：Game Engine 维护权威状态与物理，Roblox Cloud 负责全球就近低延迟运行与持久化，Super Upsampler 负责将引擎草稿帧升维为写实画面。</figcaption></figure>
+<h3 id="sec-10">4.1 Game Engine 与 Data Model</h3>
+<p>游戏引擎是整个系统里“知道世界里到底有什么”的部分。它维护着一份关于整个世界的结构化记录——称为 <strong>Data Model</strong>，详尽列出每一个物体及其属性（赛车在哪、速度多少、朝向哪、是什么材质）。在 Data Model 之上，引擎每次都以完全确定、可复现的方式运行物理与规则模拟，从而成为所有玩家视角必须服从的<strong>单一事实来源（single source of truth）</strong>。</p>
+<figure class="fig-wrap"><img src="./images/fig11_the_data_model_a_structured_record_of_ev.png" alt="Figure 11: The data model: a structured record of every object in the world" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 11 解读。 Data Model 是世界里所有物体的结构化账本（位置、速度、朝向、材质等），为引擎模拟和后续视频模型条件注入提供稳定锚点。</figcaption></figure>
+<h3 id="sec-11">4.2 Roblox Cloud</h3>
+<p>Roblox Cloud 负责把这套引擎跑在全球规模上。它持久化存储每个世界的状态（几天后回来世界仍在），并在全球各地的数据中心同时运行数百万场实时游戏会话。把会话部署在物理上离玩家足够近的边缘节点，正是实现快速、公平多人联机的前提——权威状态就在玩家身边，而不是在地球另一端。</p>
+<figure class="fig-wrap"><img src="./images/fig12_millions_of_live_sessions_each_running_c.png" alt="Figure 12: Millions of live sessions, each running close to its players" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 12 解读。 Roblox Cloud 通过全球分布式边缘节点就近承载数百万实时会话，保证低延迟与权威状态同步。</figcaption></figure>
+<h3 id="sec-12">4.3 Super Upsampler（视频世界模型）</h3>
+<p><strong>Super Upsampler</strong> 这个名字精准概括了视频世界模型的职责：<strong>它不是从零凭空捏造世界</strong>。引擎先快速渲染出一帧结构完整但画质朴素的“草稿帧”（形状、位置、相机运动都准确，只是贴图和光照很简陋），再由模型把这帧画面上采样成照片级写实效果。</p>
+<p>正如 Singh 所说，模型主要是在添加材质和微细节，而不是决定场景里有什么。它的底座是一个大型视频基础模型，经由 Roblox 针对该任务进行 <strong>post-training</strong>——模型本身已经懂现实视觉世界长什么样，因此只需把缺失的质感填补进去：材质反光、光影、挡风玻璃上的水珠、赛车疾驰时被带动的树叶。<strong>引擎做精确且廉价的部分，模型只做昂贵且模糊的视觉部分</strong>，这使得混合架构比走任何一端都更省成本。</p>
+<figure class="fig-wrap"><img src="./images/fig13_the_engine_drafts_the_frame_the_model_ma.png" alt="Figure 13: The engine drafts the frame; the model makes it look real" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 13 解读。 核心分工原则：“引擎画草稿，模型做逼真”——左为引擎输出的准确但朴素白模帧，右为 Super Upsampler 注入材质、光影和氛围细节后的写实成片。</figcaption></figure>
+<p>这种拆分背后还有一层更深的理念：人们很容易默认终极目标是训一个无所不能的巨型模型，把世界推理也全塞进神经网络里。但 Roblox 的押注恰恰相反——世界模型确实需要推理，但<strong>推理不必全部住在神经网络里面</strong>。在混合架构里，推理可以放在模型旁边的引擎、规则和物理系统里，从而把视频模型的全部参数容量彻底解放出来，只专注做它最擅长的那一件事：<strong>画好像素</strong>。</p>
+<hr/>
+<h3 id="sec-13">4.4 引擎与模型如何逐帧保持同步？（How do the engine and the model stay in sync?）</h3>
+<p>只有当玩家完全察觉不到“接缝”时，这套分工才算成功。真正的工程硬核在于连接方式——绝不能放任视频模型自由发挥、胡乱篡改世界。每一帧在生成第一个像素之前，模型都会严格以引擎产出为条件（conditioned）。这些条件信号由云端负责 LOD 与合成的系统组装，再像视频流一样通过 CDN 推送到边缘节点。</p>
+<p>以赛车游戏里的某一帧为例，引擎会同时产出：一帧低画质草稿渲染图、一张深度图（depth map）、当前场景的光照与天气参数，以及每个物体的结构化描述。</p>
+<figure class="fig-wrap"><img src="./images/fig14_the_engine_produces_a_draft_plus_the_fac.png" alt="Figure 14: The engine produces a draft plus the facts of the scene" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 14 解读。 每一帧渲染前，引擎不仅给出一张低质草稿画面，还同步输出深度图、全局光照天气和场景物体的结构化事实。</figcaption></figure>
+<p>这些引擎信号按形态分为<strong>三类</strong>，分别通过不同机制注入 Super Upsampler：</p>
+<ol>
+<li><strong>稠密像素对齐信号（Dense, pixel-aligned signals）</strong>：包含粗糙渲染帧与深度图，每个像素都有明确数值。由于与输出画面处于同一空间网格，它们直接与模型输入<strong>拼接（concatenated）</strong>，或通过 <strong>ControlNet 风格的侧枝网络（side network）</strong> 注入，把每个生成像素死死锁定在正确的深度与颜色锚点上。</li>
+</ol>
+<figure class="fig-wrap"><img src="./images/fig15_dense_signals_to_influence_every_generat.png" alt="Figure 15: Dense signals to influence every generated pixel" style="max-width: min(100%, 560px);" loading="lazy" />
+<figcaption>Figure 15 解读。 稠密信号（草稿帧 + depth map）与输出网格像素级对齐，通过通道拼接或 ControlNet 侧网逐像素约束几何与色彩。</figcaption></figure>
+<ol>
+<li><strong>全局信号（Global signals）</strong>：作用于整帧画面的统一环境设置，例如“正午、小雨、太阳低悬在左侧”。这类信号通过 <strong>modulation（调制）</strong> 全局缩放和平移模型各层激活值，机制与扩散模型注入 timestep 类似。</li>
+</ol>
+<figure class="fig-wrap"><img src="./images/fig16_global_signals_to_influence_the_whole_fr.png" alt="Figure 16: Global signals to influence the whole frame at once" style="max-width: min(100%, 900px);" loading="lazy" />
+<figcaption>Figure 16 解读。 光照、天气、太阳角度等全局参数通过调制机制（类似扩散 timestep embedding）统一影响整幅画面的氛围。</figcaption></figure>
+<ol>
+<li><strong>结构化信号（Structured signals）</strong>：紧凑的类文本描述，记录物体细节（例如“位于 <code>(120, 0, 48)</code>、时速 <code>40 m/s</code> 的金属跑车”）以及整体美术风格 prompt。它们通过 <strong>cross-attention</strong> 层注入，让画面中任意区域按需读取对应语义。</li>
+</ol>
+<figure class="fig-wrap"><img src="./images/fig17_structured_signals_influence_through_the.png" alt="Figure 17: Structured signals influence through the cross-attention layer" style="max-width: min(100%, 900px);" loading="lazy" />
+<figcaption>Figure 17 解读。 物体的结构化语义描述与风格 prompt 通过 cross-attention 注入，补充仅靠低质像素无法表达的材质与语义信息。</figcaption></figure>
+<p>综合这三类信号，Super Upsampler 绘制出最终的 <strong>2K</strong> 成片——湿润车漆的光泽、挡风玻璃上的眩光、粗糙的沥青纹理、轮胎溅起的水花——同时绝不会挪动赛车的位置，也不会改变任何物体的远近关系。</p>
+<figure class="fig-wrap"><img src="./images/fig18_full_upsampler_inputs_before_producing_t.png" alt="Figure 18: Full upsampler inputs before producing the next frame" style="max-width: min(100%, 620px);" loading="lazy" />
+<figcaption>Figure 18 解读。 完整条件注入总图：Dense（拼接/侧网）、Global（调制）与 Structured（cross-attention）三路信号汇聚进入 Super Upsampler，产出几何锁定、画质写实的 2K 下一帧。</figcaption></figure>
+<p>其中，<strong>Data Model 是防止世界漂移的定海神针</strong>——它明确告知模型当前存在哪些固定物体，保证一辆四门车从上一帧到下一帧依然是四门车。当然，系统不会把整个游戏世界的全部状态每帧都塞给模型（数据量太大），而是通过一个 <strong>retrieval（检索）步骤</strong>，只拉取与当前渲染视野相关的物体。引擎始终掌管“有什么”的权威，模型只决定“长什么样”。</p>
+<p>更核心的设计在于<strong>状态与像素的分离存储</strong>：</p>
+<ul>
+<li><strong>一致的世界状态</strong>存储在服务端的 Data Model 里，跨客户端共享，并在长时间游玩中保持稳定；</li>
+<li><strong>世界的外观细节</strong>活在模型的 <strong>video latents</strong> 里，随帧持续再生，根本不需要落盘保存。</li>
+</ul>
+<p>服务器裁定所有人必须共享的真相，模型则自由填补那些在不同玩家屏幕上略有差异也无伤大雅的视觉细节。</p>
+<hr/>
+<h2 id="sec-14">5. 四大开放难题与 Roblox 的解法（The hard problems and how Roblox is approaching them）</h2>
+<p>架构蓝图已经清晰，真正的硬仗在于<strong>让它面向数百万并发玩家实时跑起来</strong>。目前，Roblox 引擎和全球云基础设施已身经百战在生产环境运行，但<strong>视频模型这一侧仍处于实验室阶段（still in the lab），尚未实时上线</strong>。横在设计与大规模生产之间的，是以下四大难题。</p>
+<h3 id="sec-15">5.1 延迟（Latency）</h3>
+<p>游戏必须在玩家操作的瞬间给出回应。Singh 直言：<em>“玩家点下鼠标，不可能干等好几秒才看到结果。”</em> 绝大多数视频模型达不到这个门槛——它们采用离线双向时间注意力一次性生成整段视频，耗时动辄数秒。而可玩的游戏要求每隔几十毫秒就吐出一帧新画面，也就是把延迟从约 <strong>5 秒</strong> 压缩到 <strong>~30 毫秒</strong> 量级。</p>
+<figure class="fig-wrap"><img src="./images/fig19_offline_vs_self_forcing.png" alt="Figure 19: Offline vs self-forcing" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 19 解读。 离线整段生成（Offline）与 Self-Forcing 自回归流式生成对比：Self-Forcing 让模型基于刚生成的前帧逐帧流式吐出，打破了离线双向建模的数秒延迟壁垒。</figcaption></figure>
+<p>核心突破口是 <strong>Self-Forcing</strong>——这也是 Roblox 收购 <strong>Morpheus AI</strong> 的核心技术（其创始人正是该方法提出者）。Self-Forcing 将缓慢的离线模型转化为自回归流式模型，每一帧以自己刚刚生成的历史帧为条件，持续流式输出，不再等整段 clip 算完。</p>
+<p>但 Self-Forcing 只是四根降延迟杠杆之一，另外三根分别是：</p>
+<ol>
+<li><strong>模型轻量化（Smaller models）</strong>；</li>
+<li><strong>KV Cache 压缩（Key-value cache compression）</strong>：Roblox 特别强调，这是冲向高分辨率同时不让显存和成本失控的关键；</li>
+<li><strong>边缘端 H200 / B200 推理</strong>：在紧贴游戏引擎实例、物理上靠近玩家的边缘数据中心直接部署 H200 和 B200 级别 GPU，把网络往返压到最短。</li>
+</ol>
+<figure class="fig-wrap"><img src="./images/fig20_four_latency_levers.png" alt="Figure 20: Four latency levers" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 20 解读。 Roblox 冲击 ~30ms 延迟目标的四根杠杆：Self-Forcing 流式生成、模型瘦身、KV Cache 压缩、以及贴近玩家的边缘 H200/B200 GPU 部署。</figcaption></figure>
+<h3 id="sec-16">5.2 长时序一致性（Consistency）</h3>
+<p>前面提到的 Data Model 能防止相邻帧之间发生漂移，但更难的是<strong>跨长时序（几分钟甚至十几分钟）保持画面连贯</strong>。</p>
+<figure class="fig-wrap"><img src="./images/fig21_long_video_consistency.png" alt="Figure 21: Long-video consistency" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 21 解读。 长视频一致性挑战：不仅要保证几帧之内不跳变，更要保证持续数分钟游玩过程中场景风格与视觉元素保持连贯。</figcaption></figure>
+<p>在一局长时间的游玩中，微小的误差会不断累积，最终导致生成的视觉世界慢慢“走样”（drift）。</p>
+<figure class="fig-wrap"><img src="./images/fig22_drift_curve.png" alt="Figure 22: Drift curve" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 22 解读。 误差随时间累积的漂移曲线（Drift curve）：若缺乏足够长的有效记忆上下文，画面质量与一致性会随游玩时长持续衰减。</figcaption></figure>
+<p>要稳住长局面的连贯性，模型必须能记住更多自身的历史输出。Roblox 选择通过并购而非从零造轮子——收购 <strong>Morpheus AI</strong> 不仅带来了 Self-Forcing，也带来了团队急需的<strong>长上下文世界模型（long-context world-model）</strong> 积累。目前 Roblox 正在持续扩展模型的上下文窗口，目标是让模型 <strong>10 分钟前生成的内容依然能有效约束当前这一帧</strong>。</p>
+<h3 id="sec-17">5.3 多人联机（Multiplayer）</h3>
+<p>多人联机是纯视频模型最明显的死穴，也是 Roblox 最独特、最核心的战场。模型可以画出人群，但无法运行人群——实时管理 <strong>20,000 名玩家</strong> 同场交互，意味着追踪 20,000 份独立状态，而不是画出一张像模像样的人群画面。哪怕在小规模场景下要求也同样苛刻：当一名玩家移动了某个物体，视野内所有其他玩家必须同时看到它移动。<strong>一个动作不只是玩家按了什么键，而是这个动作对世界里所有其他人视角产生的连锁影响。</strong></p>
+<figure class="fig-wrap"><img src="./images/fig23_moving_left_one_player_moves_everyone_se.png" alt="Figure 23: Moving left. One player moves, everyone sees it." style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 23 解读。 多人动作同步示意：一名玩家向左移动物体时，服务端引擎更新权威状态，场上所有其他玩家的各自渲染视角必须同步反映这一变化。</figcaption></figure>
+<p>Roblox 的解法是：引擎作为<strong>服务端权威（server authority）</strong>，计算所有人共享的唯一真实状态；随后每个玩家各自的视频模型以这份共享状态为条件，生成属于自己视角的画面——视角不同，但事实完全一致。</p>
+<p>为了让操作手感足够跟手，系统还引入了<strong>客户端预测（client prediction）</strong>：先在玩家本地设备跑一次快速的预测模拟给出即时视觉反馈，片刻后再由边缘服务器返回权威帧完成校准。未来，系统甚至可能把玩家自己的虚拟形象（avatar）放在本地渲染、直接叠加在流式视频之上，让玩家最敏感的自身移动做到零延迟手感。要在成千上万名并发玩家身上同时跑通这套机制仍是活跃的研究课题（远未成为已解决的成熟特性），Singh 明确表示<strong>多人交互动作（multiplayer actions）是团队当前的核心攻坚重点</strong>。</p>
+<figure class="fig-wrap"><img src="./images/fig25_client_prediction.png" alt="Figure 25: Client prediction" style="max-width: min(100%, 900px);" loading="lazy" />
+<figcaption>Figure 25 解读。 客户端预测闭环：玩家操作先由本地客户端即时渲染预测帧（2a）保证跟手，同时发往边缘服务器（2b）经 Game Engine 共享状态与 H200/B200 上的视频模型算出权威帧（3）回传校准。（注：原文排版将图 24 与图 25 位置对调，此处已按图意归位。）</figcaption></figure>
+<h3 id="sec-18">5.4 创作者控制（Creator control）</h3>
+<p>一款游戏只有经过创作者的精心雕琢才值得玩。决定游戏好不好玩的，往往是创作者设计的规则与玩法逻辑，而不是画面多精细——哪怕画风朴素，只要底层玩法过硬照样能爆火。因此，视频模型必须牢牢服从创作者的意图，而如何赋予创作者这种控制力仍是开放研究领域。</p>
+<p>其中一个具体落地来自加入 Roblox 的 <strong>Lucid AI</strong> 团队。其创始人构建了 Roblox 所称的 <strong>game cartridge harness（游戏卡带外壳/框架）</strong>，把真实游戏引擎的确定性逻辑（如出生逻辑、计分规则、碰撞、胜负判定）严密包裹在视频世界模型外围，让世界既有生成的写实质感，又严格按创作者设定的固定规则运转。</p>
+<figure class="fig-wrap"><img src="./images/fig24_cartridge_harness.png" alt="Figure 24: Cartridge harness" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 24 解读。 Game Cartridge Harness 架构：玩家 WASD 输入先进入包裹着视频模型的确定性规则外壳（spawn logic、scoring rules、collision、win/lose），再约束视频模型生成合规的下一帧画面。</figcaption></figure>
+<p>这套 harness 也是玩家操控直达模型的通道：标准的 <code>WASD</code> 移动按键会直接作为 conditioning 输入模型，按下前进键时直接驱动生成视角前进，而不仅仅是在引擎内部挪动角色坐标。把实时玩家输入精准转化为正确的下一帧，是独立视频模型根本搞不定的控制精度。至于移动之外，创作者未来究竟通过文字 prompt、Data Model 还是二者结合来指挥模型，目前尚未最终定型。</p>
+<hr/>
+<h2 id="sec-19">6. Roblox 的四大筹码与工程文化（Roblox&#x27;s bet: creators, compute, and a 20-year head start）</h2>
+<p>上述四大难题都很硬核，但 Roblox 认为自己有四张独特底牌：</p>
+<ol>
+<li><strong>庞大的创作者社区</strong>：可以一起共建、第一时间拿到真实玩法反馈并持续迭代；</li>
+<li><strong>自有算力与边缘基础设施</strong>：Roblox 自己运营 <strong>24+ 座边缘数据中心（more than two dozen edge data centers）</strong> 以及<strong>自有 GPU</strong>（不是向云厂商租算力）。当视频模型需要为每一名玩家低延迟实时推理时，自有边缘算力在成本和延迟上都是决定性优势；</li>
+<li><strong>近 20 年积累的 Data Model</strong>：整套混合架构赖以运转的结构化物体与物理数据模型，花了近 20 年才打磨成型；</li>
+<li><strong>顶尖并购团队拼图</strong>：为了补强 AI 侧，Roblox 招揽了多支实验室的创始人团队，并在极简价值观（<em>Respect the community, take responsibility, get stuff done</em>）下给予高度自治，每支团队精准补齐一块拼图：</li>
+</ol>
+<ul>
+<li><strong>Morpheus AI</strong>：带来 <strong>Self-Forcing</strong> 与低延迟、长上下文世界模型能力（解决速度与长时序）；</li>
+<li><strong>Lucid AI</strong>：带来 <strong>game cartridge harness</strong>，搭起确定性游戏逻辑与视频模型之间的桥梁（解决可控性）；</li>
+<li><strong>Dynamics Lab</strong>：擅长构建实时、通用领域的世界引擎，允许用户上传任意照片、手绘或画作，立刻走入一个可交互的实时世界，并用文本 prompt 塑形、分享给朋友同玩（解决通用生成与交互）。</li>
+</ul>
+<figure class="fig-wrap"><img src="./images/fig26_the_four_advantages_roblox_is_betting_on.png" alt="Figure 26: The four advantages Roblox is betting on" style="max-width: min(100%, 920px);" loading="lazy" />
+<figcaption>Figure 26 解读。 Roblox 押注世界模型的四大核心优势：创作者生态、自有 24+ 边缘机房与 GPU 算力、近 20 年沉淀的 Data Model，以及整合 Morpheus AI / Lucid AI / Dynamics Lab 的复合研发团队。</figcaption></figure>
+<p>除此之外，还有第五张<strong>运维层面的底牌</strong>。即便模型跑进了实时，Roblox 还得把它稳定服务给数百万同时在线的玩家——很少有公司在这方面比 Roblox 经验更丰富。当一款爆款游戏几周内就能从 300 万玩家暴涨到 2200 万时，容量几乎无法提前精确预测，因此 Roblox 从来不指望峰值不来，而是专门为突发洪峰做演练。</p>
+<p>遇到高负载时，Roblox 并不倾向简单限流，而是每周在生产环境执行一次名为 <strong>Taco Tuesday</strong> 的混沌演练——<strong>主动抽掉生产服务的算力/容量，提前逼出系统极限</strong>。这套演练完全自动化，任何工程师都可以发起。可靠性被视作全员职责，<strong>高管和一线工程师一样排班 on-call，节假日也不例外</strong>。</p>
+<hr/>
+<h2 id="sec-20">7. 展望未来（What&#x27;s next）</h2>
+<ul>
+<li><strong>时间线与画质目标</strong>：Roblox Reality 的早期版本预计在<strong>今年底或明年初</strong>亮相（大规模面向玩家前仍需攻克成本与扩展性）。首个画质目标是 <strong>2K 分辨率 @ 60 fps</strong>，长期目标是 <strong>4K</strong>。</li>
+<li><strong>真正改变行业格局的变化——谁能做 3A 画质游戏</strong>：由于繁重的写实渲染转移到了共享的边缘 GPU 上，不再依赖创作者的本地工作站或玩家的手机性能，画质上限从此与团队预算和端侧芯片脱钩。普通设备上的创作者也能做出顶级视觉效果。Anupam Singh 描绘的愿景是：<strong>让一个两人小工作室，也能做出媲美大型工作室的写实大作，而无需在玩法复杂度与画面品质之间做妥协。</strong></li>
+</ul>
+<p>Singh 预计这一领域的突破将以“大跨步”而非缓慢渐进的方式到来，并且世界模型的影响力将远超游戏本身。Roblox 这条路之所以值得关注，正是因为它没有傻等纯视频模型独自解决所有问题，而是把视频模型一直缺失的底座补给了它——一个能记住世界、执行规则、并让所有玩家共享同一份真相的引擎。</p>
+<hr/>
+<h2 id="sec-21">附：核心信息速览表</h2>
+<div class="table-wrap"><table><thead><tr><th>维度</th><th>核心内容</th></tr></thead><tbody>
+<tr><td><strong>系统架构</strong></td><td><code>Game Engine</code>（Data Model 权威状态）+ <code>Roblox Cloud</code>（全球就近边缘）+ <code>Super Upsampler</code>（基于大视频基模 post-train 上采样）</td></tr>
+<tr><td><strong>三类条件信号</strong></td><td>Dense（草稿帧 + depth，拼接/ControlNet 侧网）；Global（光照天气，modulation）；Structured（按视野 retrieval 物体信息 + prompt，cross-attention）</td></tr>
+<tr><td><strong>分离存储原则</strong></td><td>世界状态存服务端 <code>Data Model</code>（持久、多人共享）；外观存模型 <code>video latents</code>（持续再生、无需保存）</td></tr>
+<tr><td><strong>四大开放难题</strong></td><td>① <strong>延迟</strong>：5s → ~30ms（Self-Forcing + 小模型 + KV Cache 压缩 + 边缘 H200/B200）；② <strong>一致性</strong>：10 分钟级长上下文防漂移；③ <strong>多人</strong>：服务端权威 + 客户端预测（团队核心重点）；④ <strong>创作者控制</strong>：game cartridge harness + WASD 条件输入</td></tr>
+<tr><td><strong>三支并购团队</strong></td><td><strong>Morpheus AI</strong>（Self-Forcing / 长上下文）、<strong>Lucid AI</strong>（game cartridge harness）、<strong>Dynamics Lab</strong>（单图进实时交互世界）</td></tr>
+<tr><td><strong>里程碑与目标</strong></td><td>早期版本预计今年底/明年初；首发画质目标 <strong>2K @ 60fps</strong>，长期 <strong>4K</strong>；愿景是让 2 人小团队也能做出大厂级写实体验</td></tr>
+</tbody></table></div>
+    </article>
+  </div>
+
+  <script>
+    const btn = document.getElementById("themeBtn");
+    const saved = localStorage.getItem("rblx-wm-theme") || "light";
+    if (saved === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+      btn.textContent = "☀️ 浅色";
+    }
+    btn.addEventListener("click", () => {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      if (isDark) {
+        document.documentElement.removeAttribute("data-theme");
+        btn.textContent = "🌙 深色";
+        localStorage.setItem("rblx-wm-theme", "light");
+      } else {
+        document.documentElement.setAttribute("data-theme", "dark");
+        btn.textContent = "☀️ 浅色";
+        localStorage.setItem("rblx-wm-theme", "dark");
+      }
+    });
+
+    const links = document.querySelectorAll(".toc-link");
+    const secs = Array.from(links).map(l => document.querySelector(l.getAttribute("href"))).filter(Boolean);
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          const id = "#" + e.target.id;
+          links.forEach(l => l.classList.toggle("active", l.getAttribute("href") === id));
+        }
+      });
+    }, { rootMargin: "-76px 0px -70% 0px", threshold: 0 });
+    secs.forEach(s => obs.observe(s));
+  </script>
+</body>
+</html>
